@@ -63,12 +63,34 @@ describe("Utils", () => {
 			const request = new Request("http://localhost/api/users", {
 				headers: new Headers({ "x-foo-bar": "baz" }),
 			});
-			const mocked: MockArr = [/\/api\/users$/, DEFAULT_MOCK_OPTIONS];
+			const mocked: MockArr = [/\/api\/users$/, {headers: { "x-foo-bar": "boo" }}];
 			expect(
 				findRequest([request.url, { headers: new Headers({ "x-foo-bar": "baz" }) }])(
 					mocked,
 				),
 			).toEqual(false);
+		});
+
+    test("should validate partial headers match", () => {
+      const request = new Request("http://localhost/api/users");
+			const mocked: MockArr = [/\/api\/users$/, {headers: {"x-foo": "baz"}}];
+
+			expect(
+				findRequest([request.url, { headers: { "x-foo": "baz", "x-bar": "boo" } }])(
+					mocked,
+				),
+			).toEqual(true);
+		});
+
+    test("should not validate headers if mock doesn't have them", () => {
+			const request = new Request("http://localhost/api/users");
+			const mocked: MockArr = [/\/api\/users$/, DEFAULT_MOCK_OPTIONS];
+
+			expect(
+				findRequest([request.url, { headers: { "x-foo-bar": "baz" } }])(
+					mocked,
+				),
+			).toEqual(true);
 		});
 	});
 
