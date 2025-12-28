@@ -34,9 +34,9 @@ export const findRequest =
 
 		// Match methods.
 		const methodA = optionsA?.method || "GET";
-		const methodB = optionsB?.method || "GET";
+		const methodB = optionsB?.method || "*";
 
-		const methodMatch = methodA.toLowerCase() === methodB.toLowerCase();
+		const methodMatch = methodA.toLowerCase() === methodB.toLowerCase() || methodB === "*";
 
 		if (!methodMatch) return false;
 
@@ -44,9 +44,8 @@ export const findRequest =
 		const headersA = new Headers(optionsA?.headers);
 		const headersB = new Headers(optionsB?.headers);
 
-		const headersKeys = [...headersA.keys(), ...headersB.keys()];
-
-		for(const key of headersKeys) {
+		// check if all mock's headers matched
+		for (const key of headersB.keys()) {
 			const valueA = headersA.get(key);
 			const valueB = headersB.get(key);
 
@@ -63,11 +62,11 @@ export const findRequest =
  * @returns An object similar to Response class.
  */
 export const makeResponse = (status: number, options: MockOptions = DEFAULT_MOCK_OPTIONS) => {
-    const { headers, data, response } = options;
+	const { headers, data, response } = options;
 
-    const _data = response?.data ?? data;
-    const _headers = response?.headers ?? headers;
-    const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
+	const _data = response?.data ?? data;
+	const _headers = response?.headers ?? headers;
+	const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
 
-    return new Response(body, { headers: _headers, status });
+	return new Response(body, { headers: _headers, status });
 }

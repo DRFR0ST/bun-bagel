@@ -100,8 +100,10 @@ const MOCKED_FETCH = async (
 	);
 
 	if (!mockedRequest) {
-		if(DISABLE_REAL_REQUESTS) return Promise.reject(makeResponse(404));
-		
+		if (DISABLE_REAL_REQUESTS) {
+			return Promise.reject(new Error(`HTTP reqeusts are dosabled by bun-bagel, blocked ${init?.method || 'GET'} ${_path}`));
+		}
+
 		return await ORIGINAL_FETCH(_request, init);
 	};
 
@@ -132,4 +134,11 @@ export const enableRealRequests = () => {
  */
 export const disableRealRequests = () => {
 	DISABLE_REAL_REQUESTS = true;
+
+	// replace original "fetch"
+	if (!ORIGINAL_FETCH) {
+		ORIGINAL_FETCH = globalThis.fetch;
+		// @ts-ignore
+		globalThis.fetch = MOCKED_FETCH;
+	}
 }
