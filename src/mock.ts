@@ -100,8 +100,8 @@ const MOCKED_FETCH = async (
 	);
 
 	if (!mockedRequest) {
-		if(DISABLE_REAL_REQUESTS) return Promise.reject(makeResponse(404));
-		
+		if (DISABLE_REAL_REQUESTS) return Promise.reject(new Error("HTTP reqeusts are dosabled by bun-bagel"));
+
 		return await ORIGINAL_FETCH(_request, init);
 	};
 
