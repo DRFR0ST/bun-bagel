@@ -34,9 +34,9 @@ export const findRequest =
 
 		// Match methods.
 		const methodA = optionsA?.method || "GET";
-		const methodB = optionsB?.method || "GET";
+		const methodB = optionsB?.method || "*";
 
-		const methodMatch = methodA.toLowerCase() === methodB.toLowerCase();
+		const methodMatch = methodA.toLowerCase() === methodB.toLowerCase() || methodB === "*";
 
 		if (!methodMatch) return false;
 
