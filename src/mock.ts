@@ -1,6 +1,7 @@
 import { DEFAULT_MOCK_OPTIONS } from "./constants.js";
-import type { MockOptions } from "./types.d.ts";
+import type { MockOptions, MockPayload } from "./types.js";
 import { findRequest, makeResponse, wildcardToRegex } from "./utils.js";
+import { mock as bunMock } from "bun:test";
 
 let ORIGINAL_FETCH: (
 	request: Request | string,
@@ -15,7 +16,7 @@ let DISABLE_REAL_REQUESTS = false;
 /**
  * The cache for registered mocked requests.
  */
-const MOCKED_REQUESTS = new Map<RegExp, MockOptions>();
+const MOCKED_REQUESTS = new Map<RegExp, MockPayload>();
 
 /**
  * @description Mock the fetch method.
@@ -52,10 +53,21 @@ export const mock = (
 		console.debug("\n");
 	}
 
-	if (!isRequestMocked)
+	let payload: MockPayload;
+	if (!isRequestMocked) {
+		const interceptor = bunMock(() => { }) as MockPayload["interceptor"];
+		Object.defineProperty(interceptor, "called", {
+			get() {
+				return this.mock.calls.length;
+			},
+		});
+
+		payload = { options, interceptor };
 		// Use regex as key.
-		MOCKED_REQUESTS.set(regexInput, options);
-	else return;
+		MOCKED_REQUESTS.set(regexInput, payload);
+	} else {
+		return;
+	}
 
 	if (!ORIGINAL_FETCH) {
 		// Cache the original fetch method before mocking it. Might be useful in the future to clean the mock.
@@ -64,7 +76,7 @@ export const mock = (
 		// @ts-ignore
 		globalThis.fetch = MOCKED_FETCH;
 	}
-	return true;
+	return payload.interceptor;
 };
 
 /**
@@ -100,19 +112,23 @@ const MOCKED_FETCH = async (
 	);
 
 	if (!mockedRequest) {
-		if(DISABLE_REAL_REQUESTS) return Promise.reject(makeResponse(404));
-		
+		if (DISABLE_REAL_REQUESTS) return Promise.reject(makeResponse(404));
+
 		return await ORIGINAL_FETCH(_request, init);
 	};
+
+	const payload = mockedRequest[1];
+	// Call the interceptor to track the call
+	payload.interceptor(_request, init);
 
 	if (process.env.VERBOSE)
 		console.debug("\x1b[2mMocked fetch called\x1b[0m", _path);
 
-	if (mockedRequest[1].throw) throw mockedRequest[1].throw;
+	if (payload.options.throw) throw payload.options.throw;
 
-	const mockedStatus = mockedRequest[1].response?.status || 200;
+	const mockedStatus = payload.options.response?.status || 200;
 
-	return makeResponse(mockedStatus, mockedRequest[1]);
+	return makeResponse(mockedStatus, payload.options);
 };
 
 /**
