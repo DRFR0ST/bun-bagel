@@ -22,3 +22,14 @@ export interface MockResponse {
 	status?: number;
 	headers?: RequestInit["headers"];
 }
+
+import type { Mock } from "bun:test";
+
+/**
+ * @description The unified payload of a matched request containing both it's settings and the mock interceptor
+ */
+export interface MockPayload {
+	options: MockOptions;
+	// biome-ignore lint/suspicious/noExplicitAny: TODO
+	interceptor: Mock<(...args: any[]) => any> & { called: number };
+}

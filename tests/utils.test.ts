@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_MOCK_OPTIONS } from "../src/constants";
 import { findRequest, makeResponse, wildcardToRegex } from "../src/utils";
-import type { MockOptions } from "../src/index";
+import type { MockOptions, MockPayload } from "../src/types.js";
 
-type MockArr = [RegExp, (MockOptions | undefined)?];
+type MockArr = [RegExp, (MockPayload | undefined)?];
+
+const makePayload = (options?: MockOptions): MockPayload => ({
+	options: options || DEFAULT_MOCK_OPTIONS,
+	interceptor: (() => { }) as unknown as MockPayload["interceptor"],
+});
 
 describe("Utils", () => {
 	describe("wildcardToRegex", () => {
@@ -24,13 +29,13 @@ describe("Utils", () => {
 	describe("findRequest", () => {
 		test("should find a request by URL", () => {
 			const request = new Request("http://localhost/api/users");
-			const mocked: MockArr = [/\/api\/users$/, DEFAULT_MOCK_OPTIONS];
+			const mocked: MockArr = [/\/api\/users$/, makePayload(DEFAULT_MOCK_OPTIONS)];
 			expect(findRequest([request.url])(mocked)).toEqual(true);
 		});
 
 		test("should find a request by URL and method", () => {
 			const request = new Request("http://localhost/api/users", { method: "POST" });
-			const mocked: MockArr = [/\/api\/users$/, { ...DEFAULT_MOCK_OPTIONS, method: "POST" }];
+			const mocked: MockArr = [/\/api\/users$/, makePayload({ ...DEFAULT_MOCK_OPTIONS, method: "POST" })];
 			expect(findRequest([request.url, { method: "POST" }])(mocked)).toEqual(
 				true,
 			);
@@ -42,7 +47,7 @@ describe("Utils", () => {
 			});
 			const mocked: MockArr = [
 				/\/api\/users$/,
-				{ ...DEFAULT_MOCK_OPTIONS, headers: new Headers({ "x-foo-bar": "baz" }) },
+				makePayload({ ...DEFAULT_MOCK_OPTIONS, headers: new Headers({ "x-foo-bar": "baz" }) }),
 			];
 			expect(
 				findRequest([request.url, { headers: new Headers({ "x-foo-bar": "baz" }) }])(
@@ -53,7 +58,7 @@ describe("Utils", () => {
 
 		test("should not find a request by URL if the method does not match", () => {
 			const request = new Request("http://localhost/api/users", { method: "GET" });
-			const mocked: MockArr = [/\/api\/users$/, DEFAULT_MOCK_OPTIONS];
+			const mocked: MockArr = [/\/api\/users$/, makePayload(DEFAULT_MOCK_OPTIONS)];
 			expect(findRequest([request.url, { method: "POST" }])(mocked)).toEqual(
 				false,
 			);
@@ -63,7 +68,7 @@ describe("Utils", () => {
 			const request = new Request("http://localhost/api/users", {
 				headers: new Headers({ "x-foo-bar": "baz" }),
 			});
-			const mocked: MockArr = [/\/api\/users$/, DEFAULT_MOCK_OPTIONS];
+			const mocked: MockArr = [/\/api\/users$/, makePayload(DEFAULT_MOCK_OPTIONS)];
 			expect(
 				findRequest([request.url, { headers: new Headers({ "x-foo-bar": "baz" }) }])(
 					mocked,
