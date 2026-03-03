@@ -27,24 +27,24 @@ describe("Mock", () => {
 
 		expect(response.status).toEqual(200);
 		expect(data).toEqual(options.response?.data);
-		expect(mocked).toEqual(true);
+		expect(mocked).toBeDefined();
 	});
 
-    test("mock: should not mock a request twice", async () => {
-        const request = new Request(`${API_URL}/users`);
-        const options: MockOptions = {
-            response: {
-                data: {
-                    id: 1,
-                    name: "John Doe",
-                },
-            },
-        };
-        expect(mock(request, options)).toBe(true);
-        // @ts-ignore
-        expect(mock(request, options)).toBe(undefined);
-        await fetch(`${API_URL}/users`);
-    });
+	test("mock: should not mock a request twice", async () => {
+		const request = new Request(`${API_URL}/users`);
+		const options: MockOptions = {
+			response: {
+				data: {
+					id: 1,
+					name: "John Doe",
+				},
+			},
+		};
+		expect(mock(request, options)).toBeDefined();
+		// @ts-ignore
+		expect(mock(request, options)).toBe(undefined);
+		await fetch(`${API_URL}/users`);
+	});
 
 	test("mock: should mock a request with string path", async () => {
 		const request = `${API_URL}/users`;
@@ -181,52 +181,52 @@ describe("Mock", () => {
 		expect(response.status).toEqual(418);
 	});
 
-    test("mock: should mock a request with response headers", async () => {
-        const request = new Request(`${API_URL}/users`);
-        const options: MockOptions = {
-            headers: new Headers({ "x-foo-bar": "baz" }),
-            response: {
-                data: { name: "John Doe" },
-                headers: new Headers({ "x-baz-qux": "quux" }),
-            }
-        };
-        mock(request, options);
-        const response = await fetch(`${API_URL}/users`, { headers: new Headers({ "x-foo-bar": "baz"  }) });
-        expect([...response.headers.entries()]).toEqual([[ "x-baz-qux", "quux" ]]);
-    });
+	test("mock: should mock a request with response headers", async () => {
+		const request = new Request(`${API_URL}/users`);
+		const options: MockOptions = {
+			headers: new Headers({ "x-foo-bar": "baz" }),
+			response: {
+				data: { name: "John Doe" },
+				headers: new Headers({ "x-baz-qux": "quux" }),
+			}
+		};
+		mock(request, options);
+		const response = await fetch(`${API_URL}/users`, { headers: new Headers({ "x-foo-bar": "baz" }) });
+		expect([...response.headers.entries()]).toEqual([["x-baz-qux", "quux"]]);
+	});
 
-    test("mock: should mock a request with Blob", async () => {
-        const request = new Request(`${API_URL}/blob`);
-        const options = {
-            data: new Blob(["Hello World"]),
-        };
-        mock(request, options);
+	test("mock: should mock a request with Blob", async () => {
+		const request = new Request(`${API_URL}/blob`);
+		const options = {
+			data: new Blob(["Hello World"]),
+		};
+		mock(request, options);
 
-        const response = await fetch(request);
-        const blob = await response.blob();
-        const text = await blob.text();
+		const response = await fetch(request);
+		const blob = await response.blob();
+		const text = await blob.text();
 
-        expect(text).toEqual("Hello World");
-    });
+		expect(text).toEqual("Hello World");
+	});
 
-    test("mock: should mock a request with Bun.file", async () => {
-        const request = new Request(`${API_URL}/file`);
-        const options = {
-            data: file('./sandbox/dummy.json'),
-        };
-        mock(request, options);
+	test("mock: should mock a request with Bun.file", async () => {
+		const request = new Request(`${API_URL}/file`);
+		const options = {
+			data: file('./sandbox/dummy.json'),
+		};
+		mock(request, options);
 
-        const response = await fetch(request);
-        const data = await response.blob();
+		const response = await fetch(request);
+		const data = await response.blob();
 
-        expect(JSON.parse(await data.text())).toEqual({ foo: "bar" });
-    });
+		expect(JSON.parse(await data.text())).toEqual({ foo: "bar" });
+	});
 
-    test("mock: should be async", () => {
-        mock(`${API_URL}/cats`, { data: { meow: "meow" } });
-        const r = fetch(`${API_URL}/cats`);
-        expect(r.then).toBeDefined();
-    });
+	test("mock: should be async", () => {
+		mock(`${API_URL}/cats`, { data: { meow: "meow" } });
+		const r = fetch(`${API_URL}/cats`);
+		expect(r.then).toBeDefined();
+	});
 	test("mock: should throw if real requests are disabled", async () => {
 		disableRealRequests();
 		mock("/", {}); // Required to initialize the library/overwrite the fetch method.
@@ -252,7 +252,7 @@ describe("Mock", () => {
 
 		// @ts-ignore
 		process.env.VERBOSE = true;
-		expect(mock("/", {})).toBe(true);
+		expect(mock("/", {})).toBeDefined();
 		expect(logSpy.mock.calls.length).toBe(6);
 		expect(logSpy.mock.calls[0][0]).toBe('\x1b[1mRegistered mocked request\x1b[0m');
 
@@ -279,5 +279,58 @@ describe("Mock", () => {
 	test("mock: should restore the original fetch method after the test", () => {
 		clearMocks();
 		expect(globalThis.fetch).not.toBeUndefined();
+	});
+
+	describe("Tracking Mock Calls", () => {
+		test("mock: should track the number of calls using .called", async () => {
+			const mocked = mock(`${API_URL}/track1`, { response: { status: 200 } });
+
+			expect(mocked?.called).toBe(0);
+
+			await fetch(`${API_URL}/track1`);
+			expect(mocked?.called).toBe(1);
+
+			await fetch(`${API_URL}/track1`);
+			expect(mocked?.called).toBe(2);
+		});
+
+		test("mock: should work with expect().toHaveBeenCalledTimes()", async () => {
+			const mocked = mock(`${API_URL}/track2`, { response: { status: 200 } });
+
+			await fetch(`${API_URL}/track2`);
+			await fetch(`${API_URL}/track2`);
+			await fetch(`${API_URL}/track2`);
+
+			expect(mocked).toHaveBeenCalledTimes(3);
+		});
+
+		test("mock: should track independent mocks correctly", async () => {
+			const mockedA = mock(`${API_URL}/independent-a`, { response: { status: 200 } });
+			const mockedB = mock(`${API_URL}/independent-b`, { response: { status: 200 } });
+
+			await fetch(`${API_URL}/independent-a`);
+			await fetch(`${API_URL}/independent-a`);
+			await fetch(`${API_URL}/independent-b`);
+
+			expect(mockedA).toHaveBeenCalledTimes(2);
+			expect(mockedB).toHaveBeenCalledTimes(1);
+		});
+
+		test("mock: should work with expect().toHaveBeenCalledWith()", async () => {
+			const mocked = mock(`${API_URL}/track-with`, {
+				method: "POST",
+				response: { status: 200 }
+			});
+
+			await fetch(`${API_URL}/track-with`, {
+				method: "POST",
+				body: JSON.stringify({ hello: "world" })
+			});
+
+			expect(mocked).toHaveBeenCalledWith(
+				expect.objectContaining({ url: `${API_URL}/track-with` }),
+				expect.objectContaining({ method: "POST" })
+			);
+		});
 	});
 });

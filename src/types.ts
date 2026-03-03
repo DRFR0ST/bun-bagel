@@ -22,3 +22,10 @@ export interface MockResponse {
 	status?: number;
 	headers?: RequestInit["headers"];
 }
+
+import type { Mock } from "bun:test";
+
+export interface MockPayload {
+	options: MockOptions;
+	interceptor: Mock<(...args: any[]) => any> & { called: number };
+}

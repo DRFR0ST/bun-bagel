@@ -1,5 +1,6 @@
 import { DEFAULT_MOCK_OPTIONS } from "./constants.js";
-import type { MockOptions } from "./types.d.ts";
+import type { MockOptions, MockPayload } from "./types.js";
+import type { HeadersInit } from "bun";
 
 /**
  * @description Convert a wildcard string to a regular expression.
@@ -23,9 +24,10 @@ export function wildcardToRegex(wildcardString: string): RegExp {
  * @description Find a requests.
  */
 export const findRequest =
-	(original: [string, RequestInit?]) => (mocked: [RegExp, MockOptions?]) => {
+	(original: [string, RequestInit?]) => (mocked: [RegExp, MockPayload?]) => {
 		const [keyA, optionsA] = original;
-		const [keyB, optionsB] = mocked;
+		const [keyB, payload] = mocked;
+		const optionsB = payload?.options;
 
 		// Match keys.
 		const keysMatch = keyA.toString() === keyB.toString() || keyA.match(keyB);
@@ -46,7 +48,7 @@ export const findRequest =
 
 		const headersKeys = [...headersA.keys(), ...headersB.keys()];
 
-		for(const key of headersKeys) {
+		for (const key of headersKeys) {
 			const valueA = headersA.get(key);
 			const valueB = headersB.get(key);
 
@@ -63,11 +65,11 @@ export const findRequest =
  * @returns An object similar to Response class.
  */
 export const makeResponse = (status: number, options: MockOptions = DEFAULT_MOCK_OPTIONS) => {
-    const { headers, data, response } = options;
+	const { headers, data, response } = options;
 
-    const _data = response?.data ?? data;
-    const _headers = response?.headers ?? headers;
-    const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
+	const _data = response?.data ?? data;
+	const _headers = response?.headers ?? headers;
+	const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
 
-    return new Response(body, { headers: _headers, status });
+	return new Response(body, { headers: _headers as any, status });
 }
