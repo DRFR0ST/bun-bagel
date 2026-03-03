@@ -1,5 +1,5 @@
 import { DEFAULT_MOCK_OPTIONS } from "./constants.js";
-import type { MockOptions } from "./types.d.ts";
+import type { MockOptions, MockPayload } from "./types.js";
 
 /**
  * @description Convert a wildcard string to a regular expression.
@@ -23,7 +23,7 @@ export function wildcardToRegex(wildcardString: string): RegExp {
  * @description Find a requests.
  */
 export const findRequest =
-	(original: [string, RequestInit?]) => (mocked: [RegExp, MockOptions?]) => {
+	(original: [string, RequestInit?]) => (mocked: [RegExp, MockPayload?]) => {
 		const [keyA, optionsA] = original;
 		const [keyB, optionsB] = mocked;
 
@@ -34,7 +34,7 @@ export const findRequest =
 
 		// Match methods.
 		const methodA = optionsA?.method || "GET";
-		const methodB = optionsB?.method || "GET";
+		const methodB = optionsB?.options?.method || "GET";
 
 		const methodMatch = methodA.toLowerCase() === methodB.toLowerCase();
 
@@ -42,11 +42,11 @@ export const findRequest =
 
 		// Match headers.
 		const headersA = new Headers(optionsA?.headers);
-		const headersB = new Headers(optionsB?.headers);
+		const headersB = new Headers(optionsB?.options?.headers);
 
 		const headersKeys = [...headersA.keys(), ...headersB.keys()];
 
-		for(const key of headersKeys) {
+		for (const key of headersKeys) {
 			const valueA = headersA.get(key);
 			const valueB = headersB.get(key);
 
@@ -63,11 +63,11 @@ export const findRequest =
  * @returns An object similar to Response class.
  */
 export const makeResponse = (status: number, options: MockOptions = DEFAULT_MOCK_OPTIONS) => {
-    const { headers, data, response } = options;
+	const { headers, data, response } = options;
 
-    const _data = response?.data ?? data;
-    const _headers = response?.headers ?? headers;
-    const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
+	const _data = response?.data ?? data;
+	const _headers = response?.headers ?? headers;
+	const body = _data instanceof Blob || _data instanceof FormData ? _data : new Blob([JSON.stringify(_data)]);
 
-    return new Response(body, { headers: _headers, status });
+	return new Response(body, { headers: _headers as any, status });
 }
